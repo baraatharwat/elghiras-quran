@@ -1,0 +1,2799 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  BookOpen,
+  Users,
+  UserCheck,
+  MapPin,
+  Clock,
+  Phone,
+  ShieldCheck,
+  Award,
+  CheckCircle2,
+  ArrowRight,
+  CreditCard,
+  RefreshCw,
+  UserPlus,
+  Building2,
+  Search,
+  Plus,
+  Trash2,
+  Edit3,
+  Printer,
+  Lock,
+  LogOut,
+  FileText,
+  Sparkles,
+  Calendar,
+  Briefcase,
+  IdCard,
+  Globe,
+  Check,
+  X,
+  MessageCircle,
+  BarChart3,
+  AlertCircle
+} from 'lucide-react';
+
+// الثوابت الرسمية للمساجد الخمسة المعتمدة
+const OFFICIAL_MOSQUES = [
+  {
+    id: 'm1',
+    name: 'مسجد حزام الأذينة',
+    area: 'السالمية - قطعة 6',
+    fullLabel: 'مسجد حزام الأذينة (السالمية - قطعة 6)'
+  },
+  {
+    id: 'm2',
+    name: 'مسجد عبد الله الزير',
+    area: 'السالمية - قطعة 3',
+    fullLabel: 'مسجد عبد الله الزير (السالمية - قطعة 3)'
+  },
+  {
+    id: 'm3',
+    name: 'مسجد عروة بن الزبير',
+    area: 'حولي',
+    fullLabel: 'مسجد عروة بن الزبير (حولي)'
+  },
+  {
+    id: 'm4',
+    name: 'مسجد أبو سفيان بن الحارث',
+    area: 'السالمية - قطعة 3',
+    fullLabel: 'مسجد أبو سفيان بن الحارث (السالمية - قطعة 3)'
+  },
+  {
+    id: 'm5',
+    name: 'مسجد اليوسفي',
+    area: 'السالمية',
+    fullLabel: 'مسجد اليوسفي (السالمية)'
+  }
+];
+
+// البرامج والحلقات الرسمية
+const OFFICIAL_PROGRAMS = [
+  {
+    id: 'prog1',
+    title: 'حلقة الكتاب',
+    subtitle: 'التأسيس والقراءة العربية وحزب الستين',
+    description:
+      'تعليم الأطفال أسس القراءة العربية والقرآنية السليمة، وحفظ الجزء الأخير (حزب الستين) من القرآن الكريم مع تطبيق التجويد العملي، بالإضافة إلى غرس القيم والآداب التربوية.',
+    badge: 'للمبتدئين والبراعم'
+  },
+  {
+    id: 'prog2',
+    title: 'الحلقة النموذجية',
+    subtitle: 'الحفظ المتقن والتجويد العملي',
+    description:
+      'برنامج متكامل لحفظ القرآن الكريم مع تطبيق أحكام التجويد العامة والعملية، والتركيز على مخارج الحروف والتلاوة الصحيحة المتقنة بإشراف نخبة من المعلمين.',
+    badge: 'مسار الحفظ العام'
+  },
+  {
+    id: 'prog3',
+    title: 'حلقة الحفظة',
+    subtitle: 'مشروع الختم المتقن والإجازة في 6 أعوام',
+    description:
+      'مشروع مكثف ومتميز لحفظ القرآن الكريم كاملاً خلال 6 أعوام (بنسبة إنجاز تصل إلى 80% يومياً)، مع دراسة متني تحفة الأطفال والجزرية وتأهيل الطالب لنيل الإجازة بالسند المتصل.',
+    badge: 'المسار المكثف والإجازة'
+  }
+];
+
+// أوقات دوام الطلاب
+const STUDENT_SHIFTS = [
+  {
+    id: 's_shift_1',
+    label: 'الفترة الأولى (من 4:00 عصراً حتى 5:45 مغرباً)'
+  },
+  {
+    id: 's_shift_2',
+    label: 'الفترة الثانية (من 5:45 مغرباً حتى 7:30 عشاءً)'
+  }
+];
+
+// أوقات دوام المعلمين
+const TEACHER_SHIFTS = [
+  {
+    id: 't_shift_1',
+    label: 'الدوام الجزئي - الفترة الأولى (من 3:45 عصراً حتى 5:45 مغرباً)'
+  },
+  {
+    id: 't_shift_2',
+    label: 'الدوام الجزئي - الفترة الثانية (من 5:45 مغرباً حتى 7:45 مساءً)'
+  },
+  {
+    id: 't_shift_full',
+    label: 'الدوام الكامل - الفترة الكاملة (من 4:00 عصراً حتى 8:00 مساءً)'
+  }
+];
+
+// بيانات تجريبية أولية لتكون قاعدة البيانات غنية وجاهزة فور التشغيل
+const INITIAL_LEVELS = [
+  'حلقة الكتاب (التأسيس وحزب الستين)',
+  'الحلقة النموذجية (المستوى الأول - 5 أجزاء)',
+  'الحلقة النموذجية (المستوى الثاني - 15 جزءاً)',
+  'حلقة الحفظة (المسار المكثف - 6 أعوام)'
+];
+
+const INITIAL_STUDENTS = [
+  {
+    id: 'STU-1001',
+    studentName: 'عبد الرحمن محمد العتيبي',
+    age: '10',
+    gender: 'ذكر',
+    nationality: 'كويتي',
+    studentCivilId: '316051200482',
+    mosqueId: 'm1',
+    level: 'حلقة الحفظة (المسار المكثف - 6 أعوام)',
+    shift: 'الفترة الأولى (من 4:00 عصراً حتى 5:45 مغرباً)',
+    priorKnowledge: 'حفظ 5 أجزاء (من الأحقاف إلى الناس)',
+    guardianName: 'محمد فهد العتيبي',
+    relationship: 'الأب',
+    phone: '99482710',
+    guardianCivilId: '285041100921',
+    guardianOccupation: 'مهندس بترول',
+    receiptNumber: 'KNET-884920',
+    paymentStatus: 'مدفوع ومؤكد',
+    renewalsCount: 2,
+    registeredAt: '2026-11-15'
+  },
+  {
+    id: 'STU-1002',
+    studentName: 'سارة أحمد الكندري',
+    age: '8',
+    gender: 'أنثى',
+    nationality: 'كويتية',
+    studentCivilId: '318092201134',
+    mosqueId: 'm2',
+    level: 'حلقة الكتاب (التأسيس وحزب الستين)',
+    shift: 'الفترة الثانية (من 5:45 مغرباً حتى 7:30 عشاءً)',
+    priorKnowledge: 'إتقان القاعدة النورانية وحفظ جزء عم',
+    guardianName: 'أحمد جاسم الكندري',
+    relationship: 'الأب',
+    phone: '66391824',
+    guardianCivilId: '282110300512',
+    guardianOccupation: 'معلم تربية إسلامية',
+    receiptNumber: 'KNET-773105',
+    paymentStatus: 'مدفوع ومؤكد',
+    renewalsCount: 1,
+    registeredAt: '2026-11-20'
+  },
+  {
+    id: 'STU-1003',
+    studentName: 'يوسف طارق المصري',
+    age: '13',
+    gender: 'ذكر',
+    nationality: 'مصري',
+    studentCivilId: '313021802491',
+    mosqueId: 'm3',
+    level: 'الحلقة النموذجية (المستوى الثاني - 15 جزءاً)',
+    shift: 'الفترة الأولى (من 4:00 عصراً حتى 5:45 مغرباً)',
+    priorKnowledge: 'حفظ 12 جزءاً مع أحكام النون الساكنة والتنوين',
+    guardianName: 'طارق محمود المصري',
+    relationship: 'الأب',
+    phone: '55102938',
+    guardianCivilId: '279081503219',
+    guardianOccupation: 'محاسب مالي',
+    receiptNumber: 'CASH-HQ-104',
+    paymentStatus: 'مدفوع ومؤكد',
+    renewalsCount: 4,
+    registeredAt: '2026-10-05'
+  }
+];
+
+const INITIAL_TEACHERS = [
+  {
+    id: 'TCH-201',
+    fullName: 'فاطمة عبد الله السبيعي',
+    gender: 'أنثى',
+    phone: '97451230',
+    mosqueId: 'm1',
+    shift: 'الدوام الجزئي - الفترة الأولى (من 3:45 عصراً حتى 5:45 مغرباً)',
+    qualifications: 'إجازة في رواية حفص عن عاصم + بكالوريوس شريعة',
+    experience: '6 سنوات في تحفيظ القرآن وتدريس التجويد',
+    notes: 'خبرة في إدارة الحلقات النسائية وتدريس متن الجزرية',
+    status: 'pending',
+    assignedRole: '',
+    appliedAt: '2026-11-28'
+  },
+  {
+    id: 'TCH-202',
+    fullName: 'الشيخ عبد العزيز صالح المطيري',
+    gender: 'ذكر',
+    phone: '60192837',
+    mosqueId: 'm4',
+    shift: 'الدوام الكامل - الفترة الكاملة (من 4:00 عصراً حتى 8:00 مساءً)',
+    qualifications: 'إجازة بالقراءات العشر الصغرى من طريق الشاطبية والدرة',
+    experience: '9 سنوات في حلقات الحفظة المكثفة',
+    notes: 'متفرغ بالكامل للفترتين',
+    status: 'approved',
+    assignedRole: 'قبول كمعلم',
+    appliedAt: '2026-11-18'
+  }
+];
+
+const INITIAL_SUPERVISORS = {
+  m1: {
+    menName: 'أ. خالد ناصر العجمي',
+    menPhone: '99123456',
+    womenName: 'أ. نورة سعد الدوسري',
+    womenPhone: '99654321'
+  },
+  m2: {
+    menName: 'أ. مشاري حمد الصباح',
+    menPhone: '66112233',
+    womenName: 'أ. سعاد علي القطان',
+    womenPhone: '66445566'
+  },
+  m3: {
+    menName: 'أ. عمر سليمان الفهد',
+    menPhone: '55778899',
+    womenName: 'أ. مريم يوسف الحساوي',
+    womenPhone: '55998877'
+  },
+  m4: {
+    menName: 'أ. بدر عبد الرحمن الملا',
+    menPhone: '97113355',
+    womenName: 'أ. حصة إبراهيم الغانم',
+    womenPhone: '97224466'
+  },
+  m5: {
+    menName: 'أ. فيصل طلال الرشيدي',
+    menPhone: '60335577',
+    womenName: 'أ. عائشة سالم العنزي',
+    womenPhone: '60886644'
+  }
+};
+
+export default function App() {
+  // حالة التنقل بين الشاشات الرئيسية
+  // welcome | student_portal | teacher_portal | admin_login | admin_dashboard
+  const [activeView, setActiveView] = useState('welcome');
+
+  // حالة التبويب الفرعي داخل بوابة الطالب
+  // overview | new_student | renew_student | payment | receipt
+  const [studentSubView, setStudentSubView] = useState('overview');
+
+  // حالة التبويب الفرعي داخل لوحة الإدارة
+  // analytics | students | supervisors | teachers | levels
+  const [adminTab, setAdminTab] = useState('analytics');
+
+  // قاعدة البيانات المحلية المستمرة (localStorage)
+  const [students, setStudents] = useState(() => {
+    try {
+      const saved = localStorage.getItem('alghiras_students_v1');
+      return saved ? JSON.parse(saved) : INITIAL_STUDENTS;
+    } catch {
+      return INITIAL_STUDENTS;
+    }
+  });
+
+  const [teachers, setTeachers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('alghiras_teachers_v1');
+      return saved ? JSON.parse(saved) : INITIAL_TEACHERS;
+    } catch {
+      return INITIAL_TEACHERS;
+    }
+  });
+
+  const [supervisors, setSupervisors] = useState(() => {
+    try {
+      const saved = localStorage.getItem('alghiras_supervisors_v1');
+      return saved ? JSON.parse(saved) : INITIAL_SUPERVISORS;
+    } catch {
+      return INITIAL_SUPERVISORS;
+    }
+  });
+
+  const [levels, setLevels] = useState(() => {
+    try {
+      const saved = localStorage.getItem('alghiras_levels_v1');
+      return saved ? JSON.parse(saved) : INITIAL_LEVELS;
+    } catch {
+      return INITIAL_LEVELS;
+    }
+  });
+
+  // حفظ التغييرات تلقائياً في localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('alghiras_students_v1', JSON.stringify(students));
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+  }, [students]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('alghiras_teachers_v1', JSON.stringify(teachers));
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+  }, [teachers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('alghiras_supervisors_v1', JSON.stringify(supervisors));
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+  }, [supervisors]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('alghiras_levels_v1', JSON.stringify(levels));
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+  }, [levels]);
+
+  // ضبط عنوان الصفحة والاتجاه RTL عند التحميل
+  useEffect(() => {
+    document.documentElement.dir = 'rtl';
+    document.documentElement.lang = 'ar';
+    document.title = 'الغراس - حلقات تحفيظ القرآن الكريم';
+  }, []);
+
+  // إشعارات النظام المدمجة (بديل alert)
+  const [toast, setToast] = useState(null);
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(null);
+    }, 4500);
+  };
+
+  // ==================== نموذج تسجيل طالب جديد ====================
+  const [newStudentForm, setNewStudentForm] = useState({
+    studentName: '',
+    age: '',
+    gender: 'ذكر',
+    nationality: 'كويتي',
+    studentCivilId: '',
+    mosqueId: OFFICIAL_MOSQUES[0].id,
+    level: INITIAL_LEVELS[0],
+    shift: STUDENT_SHIFTS[0].label,
+    priorKnowledge: '',
+    guardianName: '',
+    relationship: 'الأب',
+    phone: '',
+    guardianCivilId: '',
+    guardianOccupation: ''
+  });
+
+  // الطالب الحالي قيد الدفع أو عرض الإيصال
+  const [pendingPaymentRecord, setPendingPaymentRecord] = useState(null);
+  const [paymentActionType, setPaymentActionType] = useState('new'); // 'new' | 'renewal'
+  const [receiptInput, setReceiptInput] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('knet'); // 'knet' | 'cash'
+
+  // ==================== نموذج إعادة التسجيل / التجديد الشهري ====================
+  const [renewalQuery, setRenewalQuery] = useState('');
+  const [matchedStudentForRenewal, setMatchedStudentForRenewal] = useState(null);
+  const [renewalSearchError, setRenewalSearchError] = useState('');
+
+  // ==================== نموذج توظيف المعلمين ====================
+  const [teacherForm, setTeacherForm] = useState({
+    fullName: '',
+    gender: 'أنثى',
+    phone: '',
+    mosqueId: OFFICIAL_MOSQUES[0].id,
+    shift: TEACHER_SHIFTS[0].label,
+    qualifications: '',
+    experience: '',
+    notes: ''
+  });
+  const [teacherSubmitted, setTeacherSubmitted] = useState(false);
+
+  // ==================== حالات لوحة الإدارة ====================
+  const [adminPinInput, setAdminPinInput] = useState('');
+  const [adminAuthError, setAdminAuthError] = useState('');
+  const [studentSearchTerm, setStudentSearchTerm] = useState('');
+  const [studentMosqueFilter, setStudentMosqueFilter] = useState('all');
+  const [newLevelName, setNewLevelName] = useState('');
+  const [editingLevelIndex, setEditingLevelIndex] = useState(null);
+  const [editingLevelText, setEditingLevelText] = useState('');
+
+  // دوال مساعدة
+  const getMosqueName = (id) => {
+    const found = OFFICIAL_MOSQUES.find((m) => m.id === id);
+    return found ? found.fullLabel : 'غير محدد';
+  };
+
+  const getMosqueShortName = (id) => {
+    const found = OFFICIAL_MOSQUES.find((m) => m.id === id);
+    return found ? found.name : 'غير محدد';
+  };
+
+  // معالجة تقديم تسجيل طالب جديد -> الانتقال لخطوة دفع الرسوم
+  const handleNewStudentSubmit = (e) => {
+    e.preventDefault();
+    if (!newStudentForm.studentName.trim() || !newStudentForm.phone.trim()) {
+      showToast('يرجى تعبئة اسم الطالب ورقم هاتف ولي الأمر.', 'error');
+      return;
+    }
+
+    const record = {
+      ...newStudentForm,
+      id: `STU-${Math.floor(1000 + Math.random() * 9000)}`,
+      receiptNumber: '',
+      paymentStatus: 'بانتظار تأكيد الدفع',
+      renewalsCount: 0,
+      registeredAt: new Date().toISOString().split('T')[0]
+    };
+
+    setPendingPaymentRecord(record);
+    setPaymentActionType('new');
+    setReceiptInput('');
+    setPaymentMethod('knet');
+    setStudentSubView('payment');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // البحث عن طالب لإعادة التسجيل الشهري (منع التكرار)
+  const handleSearchStudentForRenewal = (e) => {
+    e.preventDefault();
+    setRenewalSearchError('');
+    const q = renewalQuery.trim().toLowerCase();
+    if (!q) {
+      setRenewalSearchError('يرجى إدخال رقم هاتف ولي الأمر أو الرقم المدني أو اسم الطالب للبحث.');
+      return;
+    }
+
+    const found = students.find(
+      (s) =>
+        s.phone.replace(/\s+/g, '').includes(q.replace(/\s+/g, '')) ||
+        (s.studentCivilId && s.studentCivilId.includes(q)) ||
+        s.studentName.toLowerCase().includes(q)
+    );
+
+    if (found) {
+      setMatchedStudentForRenewal(found);
+    } else {
+      setMatchedStudentForRenewal(null);
+      setRenewalSearchError(
+        'لم يتم العثور على سجل مطابق في قاعدة البيانات. يرجى التأكد من الرقم أو اختيار "تسجيل طالب جديد".'
+      );
+    }
+  };
+
+  // بدء عملية تجديد اشتراك الطالب الموجود -> الانتقال لدفع الرسوم
+  const handleStartRenewalPayment = () => {
+    if (!matchedStudentForRenewal) return;
+    setPendingPaymentRecord(matchedStudentForRenewal);
+    setPaymentActionType('renewal');
+    setReceiptInput('');
+    setPaymentMethod('knet');
+    setStudentSubView('payment');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // تأكيد الدفع وحفظ السجل (سواء جديد أو تجديد بدون تكرار)
+  const handleConfirmPayment = (e) => {
+    e.preventDefault();
+    if (!pendingPaymentRecord) return;
+
+    const finalReceipt =
+      paymentMethod === 'cash'
+        ? receiptInput.trim() || `CASH-HQ-${Math.floor(100 + Math.random() * 900)}`
+        : receiptInput.trim();
+
+    if (paymentMethod === 'knet' && !finalReceipt) {
+      showToast('يرجى إدخال رقم إيصال التحويل أو المرجع لإتمام العملية.', 'error');
+      return;
+    }
+
+    if (paymentActionType === 'new') {
+      const completedRecord = {
+        ...pendingPaymentRecord,
+        receiptNumber: finalReceipt,
+        paymentStatus: paymentMethod === 'cash' ? 'دفع نقدي بالمقر' : 'مدفوع (إيصال مرفق)'
+      };
+      setStudents((prev) => [completedRecord, ...prev]);
+      setPendingPaymentRecord(completedRecord);
+      showToast('تم تسجيل الطالب وتأكيد بيانات الرسوم بنجاح!');
+    } else {
+      // تحديث السجل القائم بدون إنشاء صف مكرر
+      const updatedRecord = {
+        ...pendingPaymentRecord,
+        renewalsCount: (pendingPaymentRecord.renewalsCount || 0) + 1,
+        receiptNumber: finalReceipt,
+        paymentStatus:
+          paymentMethod === 'cash' ? 'تجديد - دفع نقدي بالمقر' : 'تجديد - مدفوع (إيصال مرفق)',
+        lastRenewalDate: new Date().toISOString().split('T')[0]
+      };
+
+      setStudents((prev) =>
+        prev.map((item) => (item.id === updatedRecord.id ? updatedRecord : item))
+      );
+      setPendingPaymentRecord(updatedRecord);
+      showToast('تم تجديد الاشتراك الشهري وتحديث سجل الطالب بنجاح دون تكرار!');
+    }
+
+    setStudentSubView('receipt');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // تقديم طلب توظيف معلم
+  const handleTeacherSubmit = (e) => {
+    e.preventDefault();
+    if (!teacherForm.fullName.trim() || !teacherForm.phone.trim()) {
+      showToast('يرجى إدخال الاسم الكامل ورقم الهاتف.', 'error');
+      return;
+    }
+
+    const newApp = {
+      ...teacherForm,
+      id: `TCH-${Math.floor(100 + Math.random() * 900)}`,
+      status: 'pending',
+      assignedRole: '',
+      appliedAt: new Date().toISOString().split('T')[0]
+    };
+
+    setTeachers((prev) => [newApp, ...prev]);
+    setTeacherSubmitted(true);
+    showToast('تم استلام طلب الانضمام لهيئة التدريس بنجاح!');
+  };
+
+  // تسجيل الدخول للوحة الإدارة
+  const handleAdminLogin = (e) => {
+    e.preventDefault();
+    if (adminPinInput === '2547') {
+      setAdminAuthError('');
+      setAdminPinInput('');
+      setActiveView('admin_dashboard');
+      showToast('مرحباً بك في لوحة إدارة منصة الغراس');
+    } else {
+      setAdminAuthError('رمز الدخول غير صحيح. يرجى المحاولة مرة أخرى.');
+    }
+  };
+
+  // تعيين رتبة المعلم/المشرفة يدوياً من لوحة الإدارة
+  const handleAssignTeacherRole = (teacherId, roleLabel, targetMosqueId) => {
+    setTeachers((prev) =>
+      prev.map((t) => {
+        if (t.id !== teacherId) return t;
+        const isRejected = roleLabel === 'رفض الطلب';
+        return {
+          ...t,
+          mosqueId: targetMosqueId || t.mosqueId,
+          status: isRejected ? 'rejected' : 'approved',
+          assignedRole: roleLabel
+        };
+      })
+    );
+
+    // إذا تم تعيينها كمشرفة أو تعيينه كمشرف، نعرض تنبيهاً مفيداً
+    if (roleLabel === 'قبول كمشرفة' || roleLabel === 'قبول كمشرف') {
+      const targetTeacher = teachers.find((t) => t.id === teacherId);
+      const mId = targetMosqueId || targetTeacher?.mosqueId;
+      if (targetTeacher && mId) {
+        setSupervisors((prev) => ({
+          ...prev,
+          [mId]: {
+            ...prev[mId],
+            ...(targetTeacher.gender === 'أنثى'
+              ? { womenName: targetTeacher.fullName, womenPhone: targetTeacher.phone }
+              : { menName: targetTeacher.fullName, menPhone: targetTeacher.phone })
+          }
+        }));
+        showToast(`تم ${roleLabel} وتحديث بيانات إشراف المسجد تلقائياً.`);
+        return;
+      }
+    }
+
+    showToast(`تم تحديث حالة الطلب إلى: ${roleLabel}`);
+  };
+
+  // تحديث بيانات مشرفي المساجد يدوياً
+  const handleSupervisorChange = (mosqueId, field, value) => {
+    setSupervisors((prev) => ({
+      ...prev,
+      [mosqueId]: {
+        ...prev[mosqueId],
+        [field]: value
+      }
+    }));
+  };
+
+  // إدارة المستويات
+  const handleAddLevel = (e) => {
+    e.preventDefault();
+    if (!newLevelName.trim()) return;
+    if (levels.includes(newLevelName.trim())) {
+      showToast('هذا المستوى موجود بالفعل.', 'error');
+      return;
+    }
+    setLevels((prev) => [...prev, newLevelName.trim()]);
+    setNewLevelName('');
+    showToast('تمت إضافة المستوى بنجاح.');
+  };
+
+  const handleSaveEditedLevel = (index) => {
+    if (!editingLevelText.trim()) return;
+    setLevels((prev) => prev.map((lvl, i) => (i === index ? editingLevelText.trim() : lvl)));
+    setEditingLevelIndex(null);
+    setEditingLevelText('');
+    showToast('تم تعديل اسم المستوى.');
+  };
+
+  const handleDeleteLevel = (index) => {
+    if (levels.length <= 1) {
+      showToast('يجب الإبقاء على مستوى واحد على الأقل.', 'error');
+      return;
+    }
+    setLevels((prev) => prev.filter((_, i) => i !== index));
+    showToast('تم حذف المستوى.');
+  };
+
+  // إحصائيات الطلاب المحسوبة
+  const analytics = useMemo(() => {
+    const total = students.length;
+    const boys = students.filter((s) => s.gender === 'ذكر').length;
+    const girls = students.filter((s) => s.gender === 'أنثى').length;
+    const boysPct = total ? Math.round((boys / total) * 100) : 0;
+    const girlsPct = total ? Math.round((girls / total) * 100) : 0;
+    const totalRenewals = students.reduce((acc, s) => acc + (s.renewalsCount || 0), 0);
+
+    const byMosque = OFFICIAL_MOSQUES.map((m) => ({
+      ...m,
+      count: students.filter((s) => s.mosqueId === m.id).length
+    }));
+
+    const shift1Count = students.filter((s) => s.shift.includes('الأولى')).length;
+    const shift2Count = students.filter((s) => s.shift.includes('الثانية')).length;
+
+    return {
+      total,
+      boys,
+      girls,
+      boysPct,
+      girlsPct,
+      totalRenewals,
+      byMosque,
+      shift1Count,
+      shift2Count
+    };
+  }, [students]);
+
+  // تصفية سجل الطلاب في الإدارة
+  const filteredStudents = useMemo(() => {
+    return students.filter((s) => {
+      const matchesMosque = studentMosqueFilter === 'all' || s.mosqueId === studentMosqueFilter;
+      const q = studentSearchTerm.trim().toLowerCase();
+      const matchesQuery =
+        !q ||
+        s.studentName.toLowerCase().includes(q) ||
+        s.guardianName.toLowerCase().includes(q) ||
+        s.phone.includes(q) ||
+        (s.studentCivilId && s.studentCivilId.includes(q)) ||
+        (s.receiptNumber && s.receiptNumber.toLowerCase().includes(q));
+      return matchesMosque && matchesQuery;
+    });
+  }, [students, studentMosqueFilter, studentSearchTerm]);
+
+  return (
+    <div
+      dir="rtl"
+      lang="ar"
+      className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-emerald-700 selection:text-white flex flex-col"
+      style={{ fontFamily: "'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif" }}
+    >
+      {/* تحميل خط Cairo العربي الأنيق */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; }
+        @media print {
+          .no-print { display: none !important; }
+          .print-only { display: block !important; }
+        }
+      `}</style>
+
+      {/* إشعار عائم للتنبيهات */}
+      {toast && (
+        <div
+          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 px-6 py-3.5 rounded-2xl shadow-2xl border flex items-center gap-3 transition-all duration-300 no-print ${
+            toast.type === 'error'
+              ? 'bg-red-950 text-white border-red-700'
+              : 'bg-emerald-950 text-white border-amber-400/50'
+          }`}
+        >
+          {toast.type === 'error' ? (
+            <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
+          )}
+          <span className="font-semibold text-sm sm:text-base">{toast.message}</span>
+        </div>
+      )}
+
+      {/* الشريط العلوي الاحترافي (Header) */}
+      <header className="bg-zinc-950 text-white border-b border-amber-500/30 sticky top-0 z-40 shadow-lg no-print">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+          {/* الشعار والاسم */}
+          <button
+            onClick={() => {
+              setActiveView('welcome');
+              setStudentSubView('overview');
+              setTeacherSubmitted(false);
+            }}
+            className="flex items-center gap-3.5 text-right group focus:outline-none"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-900 border border-amber-400/50 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+              <BookOpen className="w-6 h-6 text-amber-300" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-black tracking-wide text-white">الغراس</span>
+                <span className="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                  الكويت
+                </span>
+              </div>
+              <p className="text-xs text-emerald-300/90 font-medium">
+                لحلقات تحفيظ القرآن الكريم والعلوم الشرعية
+              </p>
+            </div>
+          </button>
+
+          {/* أزرار التنقل السريع */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {activeView !== 'welcome' && (
+              <button
+                onClick={() => {
+                  setActiveView('welcome');
+                  setStudentSubView('overview');
+                  setTeacherSubmitted(false);
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-100 text-xs sm:text-sm font-bold border border-zinc-700 transition-colors"
+              >
+                <ArrowRight className="w-4 h-4 text-amber-400" />
+                <span>العودة للرئيسية</span>
+              </button>
+            )}
+
+            {activeView === 'admin_dashboard' ? (
+              <button
+                onClick={() => setActiveView('welcome')}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-900/60 hover:bg-red-800 text-red-100 text-xs sm:text-sm font-bold border border-red-700/60 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>خروج الإدارة</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  setAdminAuthError('');
+                  setAdminPinInput('');
+                  setActiveView('admin_login');
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 text-amber-300 text-xs sm:text-sm font-bold border border-amber-500/30 transition-colors"
+                title="دخول المشرفين والإدارة"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>الإدارة</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* المحتوى الرئيسي المتغير حسب البوابة */}
+      <main className="flex-grow">
+        {/* ==================== 1. شاشة الترحيب واختيار البوابة ==================== */}
+        {activeView === 'welcome' && (
+          <div>
+            {/* قسم البطل (Hero Banner) */}
+            <section className="relative bg-gradient-to-b from-zinc-950 via-emerald-950 to-emerald-900 text-white py-14 sm:py-20 px-4 overflow-hidden">
+              <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fbbf24_1px,transparent_1px)] [background-size:24px_24px]" />
+              <div className="max-w-5xl mx-auto text-center relative z-10">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-amber-400/30 text-amber-300 text-xs sm:text-sm font-bold mb-6">
+                  <Sparkles className="w-4 h-4" />
+                  <span>نغرس القرآن علماً وعملاً وأخلاقاً في نفوس الناشئة</span>
+                </div>
+                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight mb-5 leading-tight">
+                  منصة <span className="text-amber-400">الغراس</span> القرآنية
+                </h1>
+                <p className="text-base sm:text-xl text-emerald-100/90 max-w-3xl mx-auto leading-relaxed mb-10 font-medium">
+                  بيئة قرآنية تربوية متكاملة في دولة الكويت، تجمع بين الإتقان في الحفظ والتجويد،
+                  والمنهجية العلمية المتدرجة عبر 5 مراكز ومساجد معتمدة.
+                </p>
+
+                {/* بطاقتا اختيار البوابة الرئيسية */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto text-right">
+                  {/* البطاقة الأولى: بوابة الطالب وولي الأمر */}
+                  <div
+                    onClick={() => {
+                      setActiveView('student_portal');
+                      setStudentSubView('overview');
+                    }}
+                    className="group cursor-pointer bg-white text-zinc-900 rounded-3xl p-7 sm:p-8 shadow-2xl border-2 border-transparent hover:border-amber-400 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-5 group-hover:bg-emerald-800 group-hover:text-amber-300 transition-colors">
+                        <Users className="w-7 h-7" />
+                      </div>
+                      <h2 className="text-2xl font-black text-zinc-900 mb-2">
+                        بوابة الطالب وولي الأمر
+                      </h2>
+                      <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+                        التعرف على الحلقات الرسمية، استعراض المساجد الخمسة المعتمدة، تسجيل طالب
+                        جديد، تجديد الاشتراك الشهري، وسداد الرسوم.
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                      <span className="text-emerald-800 font-extrabold text-sm sm:text-base">
+                        الدخول لبوابة الطلاب والتسجيل
+                      </span>
+                      <span className="w-9 h-9 rounded-full bg-emerald-900 text-amber-300 flex items-center justify-center group-hover:translate-x-[-4px] transition-transform">
+                        <ArrowRight className="w-4 h-4 rotate-180" />
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* البطاقة الثانية: بوابة المعلمين */}
+                  <div
+                    onClick={() => {
+                      setActiveView('teacher_portal');
+                      setTeacherSubmitted(false);
+                    }}
+                    className="group cursor-pointer bg-zinc-900 text-white rounded-3xl p-7 sm:p-8 shadow-2xl border-2 border-amber-500/30 hover:border-amber-400 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center justify-center mb-5 group-hover:bg-amber-400 group-hover:text-zinc-950 transition-colors">
+                        <Award className="w-7 h-7" />
+                      </div>
+                      <h2 className="text-2xl font-black text-white mb-2">
+                        بوابة المعلمين والمشرفين
+                      </h2>
+                      <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                        التقديم للانضمام إلى الكادر التعليمي والإشرافي في حلقات الغراس، واختيار
+                        نظام الدوام الجزئي أو الكامل والمسجد المفضل.
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
+                      <span className="text-amber-300 font-extrabold text-sm sm:text-base">
+                        تقديم طلب انضمام كمعلم / معلمة
+                      </span>
+                      <span className="w-9 h-9 rounded-full bg-amber-400 text-zinc-950 flex items-center justify-center group-hover:translate-x-[-4px] transition-transform">
+                        <ArrowRight className="w-4 h-4 rotate-180" />
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* ملخص سريع للحلقات والمقار في الصفحة الرئيسية */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+              <div className="text-center mb-10">
+                <h3 className="text-2xl sm:text-3xl font-black text-zinc-900 mb-2">
+                  مسارات الحلقات القرآنية المعتمدة
+                </h3>
+                <p className="text-slate-600 text-sm sm:text-base">
+                  برامج تعليمية متدرجة تناسب كافة الأعمار ومستويات الحفظ
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14">
+                {OFFICIAL_PROGRAMS.map((prog) => (
+                  <div
+                    key={prog.id}
+                    className="bg-white rounded-3xl p-6 sm:p-7 shadow-md border border-slate-200/80 hover:border-emerald-600 transition-colors"
+                  >
+                    <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-extrabold border border-emerald-200 mb-4">
+                      {prog.badge}
+                    </span>
+                    <h4 className="text-xl font-black text-zinc-900 mb-1">{prog.title}</h4>
+                    <p className="text-xs font-bold text-amber-700 mb-3">{prog.subtitle}</p>
+                    <p className="text-slate-600 text-sm leading-relaxed">{prog.description}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* شريط المساجد الخمسة */}
+              <div className="bg-zinc-900 text-white rounded-3xl p-6 sm:p-8 border border-amber-500/20 shadow-xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-zinc-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-800/70 text-amber-300 flex items-center justify-center">
+                      <MapPin className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h4 className="text-xl font-black text-white">
+                        مقار ومراكز حلقات الغراس (5 مساجد معتمدة)
+                      </h4>
+                      <p className="text-xs text-slate-400">
+                        توزع جغرافي يخدم مناطق السالمية وحولي بأعلى معايير التنظيم
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href="tel:0096597307788"
+                    dir="ltr"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-sm transition-colors self-start sm:self-auto"
+                  >
+                    <Phone className="w-4 h-4 text-amber-300" />
+                    <span>0096597307788</span>
+                  </a>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                  {OFFICIAL_MOSQUES.map((m, idx) => (
+                    <div
+                      key={m.id}
+                      className="bg-zinc-800/80 rounded-2xl p-4 border border-zinc-700/80 hover:border-amber-400/50 transition-colors"
+                    >
+                      <span className="text-xs font-black text-amber-400 block mb-1">
+                        المركز {idx + 1}
+                      </span>
+                      <h5 className="font-bold text-white text-sm mb-1">{m.name}</h5>
+                      <p className="text-xs text-emerald-300 font-medium">{m.area}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== 2. بوابة الطالب وولي الأمر ==================== */}
+        {activeView === 'student_portal' && (
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+            {/* شريط التنقل الداخلي لبوابة الطالب */}
+            <div className="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 mb-8 flex flex-wrap items-center justify-between gap-3 no-print">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setStudentSubView('overview')}
+                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    studentSubView === 'overview'
+                      ? 'bg-emerald-900 text-white shadow'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  البرامج والمقار الخمسة
+                </button>
+                <button
+                  onClick={() => setStudentSubView('new_student')}
+                  className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    studentSubView === 'new_student'
+                      ? 'bg-emerald-900 text-white shadow'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>تسجيل طالب جديد</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setStudentSubView('renew_student');
+                    setMatchedStudentForRenewal(null);
+                    setRenewalQuery('');
+                    setRenewalSearchError('');
+                  }}
+                  className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    studentSubView === 'renew_student'
+                      ? 'bg-amber-500 text-zinc-950 shadow'
+                      : 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100'
+                  }`}
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>إعادة تسجيل / تجديد شهري</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200">
+                <Phone className="w-4 h-4 text-emerald-700" />
+                <span>للاستفسار:</span>
+                <span dir="ltr" className="font-black">
+                  0096597307788
+                </span>
+              </div>
+            </div>
+
+            {/* العرض الفرعي أ: نظرة عامة على البرامج والمقار + أزرار الإجراءات */}
+            {studentSubView === 'overview' && (
+              <div className="space-y-10">
+                {/* بطاقتا الإجراء السريع */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="bg-gradient-to-br from-emerald-900 to-emerald-950 text-white rounded-3xl p-7 shadow-xl border border-emerald-700 flex flex-col justify-between">
+                    <div>
+                      <span className="inline-block px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold mb-3">
+                        للطلاب الجدد
+                      </span>
+                      <h2 className="text-2xl font-black mb-2">تسجيل طالب جديد</h2>
+                      <p className="text-emerald-100/90 text-sm leading-relaxed mb-6">
+                        تعبئة استمارة الالتحاق الشاملة (بيانات الطالب، الرقم المدني، الجنسية،
+                        بيانات ولي الأمر، اختيار المسجد، وتحديد مقدار الحفظ السابق).
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setStudentSubView('new_student')}
+                      className="w-full py-3.5 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-black text-base transition-colors flex items-center justify-center gap-2 shadow-lg"
+                    >
+                      <UserPlus className="w-5 h-5" />
+                      <span>بدء تسجيل طالب جديد</span>
+                    </button>
+                  </div>
+
+                  <div className="bg-white text-zinc-900 rounded-3xl p-7 shadow-xl border-2 border-amber-400/60 flex flex-col justify-between">
+                    <div>
+                      <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold mb-3">
+                        للطلاب المسجلين مسبقاً
+                      </span>
+                      <h2 className="text-2xl font-black mb-2">
+                        إعادة تسجيل / تجديد اشتراك شهري
+                      </h2>
+                      <p className="text-slate-600 text-sm leading-relaxed mb-6">
+                        نموذج سريع لتجديد الاشتراك الشهري وإرفاق رقم إيصال الرسوم دون الحاجة لإعادة
+                        إدخال كافة البيانات أو تكرار السجل في قاعدة البيانات.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setStudentSubView('renew_student')}
+                      className="w-full py-3.5 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-amber-300 font-black text-base transition-colors flex items-center justify-center gap-2 shadow-lg"
+                    >
+                      <RefreshCw className="w-5 h-5" />
+                      <span>تجديد الاشتراك الشهري الآن</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* تعريف الحلقات الرسمية */}
+                <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200">
+                  <h3 className="text-2xl font-black text-zinc-900 mb-6 flex items-center gap-2.5">
+                    <BookOpen className="w-6 h-6 text-emerald-700" />
+                    <span>تعريف الحلقات والبرامج التعليمية</span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {OFFICIAL_PROGRAMS.map((prog) => (
+                      <div
+                        key={prog.id}
+                        className="rounded-2xl bg-slate-50 p-6 border border-slate-200 hover:border-emerald-600 transition-all"
+                      >
+                        <div className="text-xs font-extrabold text-emerald-800 bg-emerald-100/80 px-3 py-1 rounded-lg inline-block mb-3">
+                          {prog.badge}
+                        </div>
+                        <h4 className="text-xl font-black text-zinc-900 mb-1">{prog.title}</h4>
+                        <p className="text-xs font-bold text-amber-700 mb-3">{prog.subtitle}</p>
+                        <p className="text-sm text-slate-600 leading-relaxed">{prog.description}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* مقار الحلقات الخمسة وأوقات الدوام */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* المقار الخمسة */}
+                  <div className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200">
+                    <h3 className="text-xl font-black text-zinc-900 mb-5 flex items-center gap-2.5">
+                      <Building2 className="w-6 h-6 text-emerald-700" />
+                      <span>مقار ومراكز الحلقات المعتمدة</span>
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {OFFICIAL_MOSQUES.map((m, idx) => (
+                        <div
+                          key={m.id}
+                          className="flex items-start gap-3.5 p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80"
+                        >
+                          <div className="w-9 h-9 rounded-xl bg-emerald-900 text-amber-300 font-black flex items-center justify-center shrink-0 text-sm">
+                            {idx + 1}
+                          </div>
+                          <div>
+                            <h4 className="font-extrabold text-zinc-900 text-base">{m.name}</h4>
+                            <p className="text-sm text-emerald-800 font-semibold mt-0.5">
+                              {m.area}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* أوقات دوام الطلاب */}
+                  <div className="bg-zinc-900 text-white rounded-3xl p-6 sm:p-8 shadow-md border border-amber-500/30 flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-xl font-black text-amber-300 mb-5 flex items-center gap-2.5">
+                        <Clock className="w-6 h-6" />
+                        <span>أوقات دوام الطلاب</span>
+                      </h3>
+                      <div className="space-y-4">
+                        <div className="p-4 rounded-2xl bg-zinc-800 border border-zinc-700">
+                          <span className="text-xs font-bold text-amber-400 block mb-1">
+                            الفترة الأولى
+                          </span>
+                          <p className="font-extrabold text-white text-base">
+                            من 4:00 عصراً حتى 5:45 مغرباً
+                          </p>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-zinc-800 border border-zinc-700">
+                          <span className="text-xs font-bold text-amber-400 block mb-1">
+                            الفترة الثانية
+                          </span>
+                          <p className="font-extrabold text-white text-base">
+                            من 5:45 مغرباً حتى 7:30 عشاءً
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 pt-4 border-t border-zinc-800 text-xs text-slate-300 leading-relaxed">
+                      <strong className="text-amber-300 block mb-1">المقر الرئيسي للإدارة:</strong>
+                      السالمية - شارع البحرين - عمارة أمينة تاور - الدور الأول
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* العرض الفرعي ب: نموذج تسجيل طالب جديد */}
+            {studentSubView === 'new_student' && (
+              <div className="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200">
+                <div className="border-b border-slate-200 pb-6 mb-8">
+                  <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold mb-2">
+                    الخطوة 1 من 2: البيانات الأساسية
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-zinc-900">
+                    استمارة تسجيل طالب جديد
+                  </h2>
+                  <p className="text-slate-600 text-sm mt-1">
+                    يرجى تعبئة بيانات الطالب وولي الأمر بدقة، ثم الانتقال لخطوة تأكيد الرسوم.
+                  </p>
+                </div>
+
+                <form onSubmit={handleNewStudentSubmit} className="space-y-8">
+                  {/* القسم الأول: بيانات الطالب */}
+                  <div>
+                    <h3 className="text-lg font-black text-emerald-900 mb-4 flex items-center gap-2 bg-emerald-50 px-4 py-2.5 rounded-xl border border-emerald-200">
+                      <UserCheck className="w-5 h-5 text-emerald-700" />
+                      <span>أولاً: بيانات الطالب</span>
+                    </h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      <div className="lg:col-span-2">
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          اسم الطالب الكامل (الرباعي) <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="مثال: عبد الله محمد فهد العتيبي"
+                          value={newStudentForm.studentName}
+                          onChange={(e) =>
+                            setNewStudentForm({ ...newStudentForm, studentName: e.target.value })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          العمر (بالسنوات) <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="4"
+                          max="65"
+                          required
+                          placeholder="مثال: 10"
+                          value={newStudentForm.age}
+                          onChange={(e) =>
+                            setNewStudentForm({ ...newStudentForm, age: e.target.value })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          الجنس <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={newStudentForm.gender}
+                          onChange={(e) =>
+                            setNewStudentForm({ ...newStudentForm, gender: e.target.value })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none bg-white"
+                        >
+                          <option value="ذكر">ذكر (قسم البنين)</option>
+                          <option value="أنثى">أنثى (قسم البنات)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          جنسية الطالب <span className="text-red-600">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            required
+                            placeholder="مثال: كويتي / مصري / سوري..."
+                            value={newStudentForm.nationality}
+                            onChange={(e) =>
+                              setNewStudentForm({ ...newStudentForm, nationality: e.target.value })
+                            }
+                            className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          الرقم المدني للطالب <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          required
+                          maxLength={12}
+                          placeholder="315010100000"
+                          value={newStudentForm.studentCivilId}
+                          onChange={(e) =>
+                            setNewStudentForm({
+                              ...newStudentForm,
+                              studentCivilId: e.target.value.replace(/[^\d]/g, '')
+                            })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-left font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          اختر المسجد / المركز <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={newStudentForm.mosqueId}
+                          onChange={(e) =>
+                            setNewStudentForm({ ...newStudentForm, mosqueId: e.target.value })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none bg-white font-semibold"
+                        >
+                          {OFFICIAL_MOSQUES.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.fullLabel}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          الحلقة / المستوى المطلوب <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={newStudentForm.level}
+                          onChange={(e) =>
+                            setNewStudentForm({ ...newStudentForm, level: e.target.value })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none bg-white"
+                        >
+                          {levels.map((lvl, idx) => (
+                            <option key={idx} value={lvl}>
+                              {lvl}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          فترة الدوام المناسبة <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={newStudentForm.shift}
+                          onChange={(e) =>
+                            setNewStudentForm({ ...newStudentForm, shift: e.target.value })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none bg-white"
+                        >
+                          {STUDENT_SHIFTS.map((sh) => (
+                            <option key={sh.id} value={sh.label}>
+                              {sh.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="md:col-span-2 lg:col-span-3">
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          مقدار الحفظ السابق ومستوى القراءة (تقييم مبدئي)
+                        </label>
+                        <textarea
+                          rows={2}
+                          placeholder="اذكر السور أو الأجزاء المحفوظة مسبقاً، وهل يجيد الطالب القراءة العربية أو القاعدة النورانية..."
+                          value={newStudentForm.priorKnowledge}
+                          onChange={(e) =>
+                            setNewStudentForm({
+                              ...newStudentForm,
+                              priorKnowledge: e.target.value
+                            })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* القسم الثاني: بيانات ولي الأمر */}
+                  <div>
+                    <h3 className="text-lg font-black text-amber-900 mb-4 flex items-center gap-2 bg-amber-50 px-4 py-2.5 rounded-xl border border-amber-200">
+                      <ShieldCheck className="w-5 h-5 text-amber-700" />
+                      <span>ثانياً: بيانات ولي الأمر</span>
+                    </h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      <div className="lg:col-span-2">
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          اسم ولي الأمر الكامل <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="الاسم الكامل لولي الأمر"
+                          value={newStudentForm.guardianName}
+                          onChange={(e) =>
+                            setNewStudentForm({ ...newStudentForm, guardianName: e.target.value })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          صلة القرابة <span className="text-red-600">*</span>
+                        </label>
+                        <select
+                          value={newStudentForm.relationship}
+                          onChange={(e) =>
+                            setNewStudentForm({ ...newStudentForm, relationship: e.target.value })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none bg-white"
+                        >
+                          <option value="الأب">الأب</option>
+                          <option value="الأم">الأم</option>
+                          <option value="ولي أمر آخر">ولي أمر آخر</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          رقم هاتف ولي الأمر (واتساب) <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="tel"
+                          dir="ltr"
+                          required
+                          placeholder="99000000"
+                          value={newStudentForm.phone}
+                          onChange={(e) =>
+                            setNewStudentForm({
+                              ...newStudentForm,
+                              phone: e.target.value.replace(/[^\d+]/g, '')
+                            })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-left font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          الرقم المدني لولي الأمر <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          required
+                          maxLength={12}
+                          placeholder="285010100000"
+                          value={newStudentForm.guardianCivilId}
+                          onChange={(e) =>
+                            setNewStudentForm({
+                              ...newStudentForm,
+                              guardianCivilId: e.target.value.replace(/[^\d]/g, '')
+                            })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-left font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                          مهنة ولي الأمر (العمل) <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="مثال: مهندس / معلم / موظف حكومي..."
+                          value={newStudentForm.guardianOccupation}
+                          onChange={(e) =>
+                            setNewStudentForm({
+                              ...newStudentForm,
+                              guardianOccupation: e.target.value
+                            })
+                          }
+                          className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* أزرار الإرسال */}
+                  <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setStudentSubView('overview')}
+                      className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors"
+                    >
+                      إلغاء والعودة
+                    </button>
+                    <button
+                      type="submit"
+                      className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-amber-300 font-black text-base shadow-lg transition-colors flex items-center justify-center gap-2"
+                    >
+                      <span>المتابعة إلى دفع الرسوم</span>
+                      <ArrowRight className="w-5 h-5 rotate-180" />
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* العرض الفرعي ج: إعادة تسجيل / تجديد اشتراك شهري (منع التكرار) */}
+            {studentSubView === 'renew_student' && (
+              <div className="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200">
+                <div className="border-b border-slate-200 pb-5 mb-6">
+                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold mb-2">
+                    نظام التجديد الذكي (بدون تكرار السجلات)
+                  </span>
+                  <h2 className="text-2xl font-black text-zinc-900">
+                    إعادة تسجيل / تجديد اشتراك شهري
+                  </h2>
+                  <p className="text-slate-600 text-sm mt-1">
+                    ابحث برقم هاتف ولي الأمر، أو الرقم المدني للطالب، أو اسم الطالب لتحديث اشتراكه
+                    مباشرة.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSearchStudentForRenewal} className="flex flex-col sm:flex-row gap-3">
+                  <input
+                    type="text"
+                    placeholder="أدخل رقم الهاتف (مثال: 99482710) أو الرقم المدني أو الاسم..."
+                    value={renewalQuery}
+                    onChange={(e) => setRenewalQuery(e.target.value)}
+                    className="flex-grow px-4 py-3.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none font-medium"
+                  />
+                  <button
+                    type="submit"
+                    className="px-6 py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-300 font-black flex items-center justify-center gap-2 shrink-0"
+                  >
+                    <Search className="w-5 h-5" />
+                    <span>بحث عن الطالب</span>
+                  </button>
+                </form>
+
+                {renewalSearchError && (
+                  <div className="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold flex items-start gap-2.5">
+                    <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p>{renewalSearchError}</p>
+                      <button
+                        onClick={() => setStudentSubView('new_student')}
+                        className="mt-2 text-emerald-900 underline font-extrabold"
+                      >
+                        الانتقال إلى تسجيل طالب جديد &larr;
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {matchedStudentForRenewal && (
+                  <div className="mt-6 p-6 rounded-2xl bg-emerald-50/70 border-2 border-emerald-600">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-emerald-200">
+                      <div>
+                        <span className="text-xs font-extrabold text-emerald-800 block">
+                          تم العثور على ملف الطالب ({matchedStudentForRenewal.id})
+                        </span>
+                        <h3 className="text-xl font-black text-zinc-900">
+                          {matchedStudentForRenewal.studentName}
+                        </h3>
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-emerald-900 text-amber-300 text-xs font-extrabold">
+                        عدد مرات التجديد السابقة: {matchedStudentForRenewal.renewalsCount || 0}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm mb-6">
+                      <div>
+                        <span className="text-slate-500">المسجد: </span>
+                        <strong className="text-zinc-900">
+                          {getMosqueName(matchedStudentForRenewal.mosqueId)}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">الحلقة: </span>
+                        <strong className="text-zinc-900">{matchedStudentForRenewal.level}</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">الفترة: </span>
+                        <strong className="text-zinc-900">{matchedStudentForRenewal.shift}</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">ولي الأمر: </span>
+                        <strong className="text-zinc-900">
+                          {matchedStudentForRenewal.guardianName} (
+                          <span dir="ltr">{matchedStudentForRenewal.phone}</span>)
+                        </strong>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={handleStartRenewalPayment}
+                      className="w-full py-3.5 px-6 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-amber-300 font-black text-base shadow-lg flex items-center justify-center gap-2"
+                    >
+                      <CreditCard className="w-5 h-5" />
+                      <span>متابعة لتجديد الاشتراك ودفع الرسوم</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* العرض الفرعي د: خطوة دفع الرسوم وإرفاق رقم الإيصال */}
+            {studentSubView === 'payment' && pendingPaymentRecord && (
+              <div className="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200">
+                <div className="border-b border-slate-200 pb-5 mb-6">
+                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold mb-2">
+                    الخطوة 2 من 2: تأكيد سداد الرسوم
+                  </span>
+                  <h2 className="text-2xl font-black text-zinc-900">
+                    دفع الرسوم وتأكيد الإيصال
+                  </h2>
+                  <p className="text-slate-600 text-sm mt-1">
+                    الطالب: <strong className="text-zinc-900">{pendingPaymentRecord.studentName}</strong>{' '}
+                    — المركز: <strong className="text-emerald-800">{getMosqueShortName(pendingPaymentRecord.mosqueId)}</strong>
+                  </p>
+                </div>
+
+                {/* خيارات السداد */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('knet')}
+                    className={`p-4 rounded-2xl border-2 text-right transition-all ${
+                      paymentMethod === 'knet'
+                        ? 'border-emerald-700 bg-emerald-50/70'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-black text-zinc-900">تحويل بنكي / رابط كي نت</span>
+                      <CreditCard className="w-5 h-5 text-emerald-700" />
+                    </div>
+                    <p className="text-xs text-slate-600">
+                      إدخال رقم إيصال التحويل أو مرجع عملية الدفع الإلكتروني
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('cash')}
+                    className={`p-4 rounded-2xl border-2 text-right transition-all ${
+                      paymentMethod === 'cash'
+                        ? 'border-amber-500 bg-amber-50/70'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-black text-zinc-900">الدفع النقدي في المقر الرئيسي</span>
+                      <Building2 className="w-5 h-5 text-amber-700" />
+                    </div>
+                    <p className="text-xs text-slate-600">
+                      الحضور الشخصي لمقر إدارة الغراس لاستلام سند القبض
+                    </p>
+                  </button>
+                </div>
+
+                {/* تعليمات الدفع */}
+                <div className="p-5 rounded-2xl bg-zinc-900 text-white mb-6 space-y-3 border border-amber-500/30">
+                  <h4 className="font-extrabold text-amber-300 text-sm">
+                    تعليمات سداد رسوم الحلقات:
+                  </h4>
+                  <ul className="text-xs sm:text-sm text-slate-200 space-y-2 list-disc list-inside">
+                    <li>
+                      يمكنكم التحويل البنكي أو طلب رابط الدفع (K-Net) عبر واتساب الإدارة المباشر:{' '}
+                      <a
+                        href="https://wa.me/96597307788"
+                        target="_blank"
+                        rel="noreferrer"
+                        dir="ltr"
+                        className="text-amber-300 underline font-bold"
+                      >
+                        +965 97307788
+                      </a>
+                    </li>
+                    <li>
+                      للدفع النقدي المباشر: يرجى زيارة المقر الرئيسي في{' '}
+                      <strong className="text-emerald-300">
+                        السالمية - شارع البحرين - عمارة أمينة تاور - الدور الأول
+                      </strong>
+                      .
+                    </li>
+                  </ul>
+                </div>
+
+                <form onSubmit={handleConfirmPayment} className="space-y-5">
+                  <div>
+                    <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                      {paymentMethod === 'knet' ? (
+                        <>
+                          رقم إيصال التحويل / مرجع كي نت <span className="text-red-600">*</span>
+                        </>
+                      ) : (
+                        'رقم سند القبض (اختياري في حال الدفع لاحقاً بالمقر)'
+                      )}
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      required={paymentMethod === 'knet'}
+                      placeholder={
+                        paymentMethod === 'knet'
+                          ? 'مثال: KNET-948271 أو رقم العملية'
+                          : 'سيتم إصدار رقم مرجعي للمراجعة بالمقر'
+                      }
+                      value={receiptInput}
+                      onChange={(e) => setReceiptInput(e.target.value)}
+                      className="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-left font-mono"
+                    />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStudentSubView(
+                          paymentActionType === 'new' ? 'new_student' : 'renew_student'
+                        )
+                      }
+                      className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                    >
+                      رجوع لتعديل البيانات
+                    </button>
+                    <button
+                      type="submit"
+                      className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-amber-300 font-black text-base shadow-lg flex items-center justify-center gap-2"
+                    >
+                      <CheckCircle2 className="w-5 h-5" />
+                      <span>تأكيد التسجيل وإصدار الإيصال</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* العرض الفرعي هـ: بطاقة تأكيد التسجيل والإيصال الرقمي القابل للطباعة */}
+            {studentSubView === 'receipt' && pendingPaymentRecord && (
+              <div className="max-w-2xl mx-auto">
+                <div className="bg-white rounded-3xl p-7 sm:p-10 shadow-2xl border-2 border-emerald-700 relative overflow-hidden">
+                  <div className="text-center border-b border-slate-200 pb-6 mb-6">
+                    <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto mb-3">
+                      <CheckCircle2 className="w-10 h-10" />
+                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-black text-zinc-900">
+                      {paymentActionType === 'new'
+                        ? 'تم اعتماد تسجيل الطالب بنجاح!'
+                        : 'تم تجديد الاشتراك الشهري بنجاح!'}
+                    </h2>
+                    <p className="text-sm text-slate-600 mt-1">
+                      بطاقة إثبات تسجيل وإيصال رسوم — منصة الغراس القرآنية
+                    </p>
+                  </div>
+
+                  <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3 text-sm mb-6">
+                    <div className="flex justify-between py-1.5 border-b border-slate-200/70">
+                      <span className="text-slate-500">رقم ملف الطالب:</span>
+                      <span className="font-black font-mono text-emerald-900">
+                        {pendingPaymentRecord.id}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-200/70">
+                      <span className="text-slate-500">اسم الطالب:</span>
+                      <span className="font-bold text-zinc-900">
+                        {pendingPaymentRecord.studentName}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-200/70">
+                      <span className="text-slate-500">الرقم المدني / الجنسية:</span>
+                      <span className="font-bold text-zinc-900">
+                        <span dir="ltr">{pendingPaymentRecord.studentCivilId}</span> (
+                        {pendingPaymentRecord.nationality})
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-200/70">
+                      <span className="text-slate-500">المسجد / المركز:</span>
+                      <span className="font-bold text-emerald-900">
+                        {getMosqueName(pendingPaymentRecord.mosqueId)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-200/70">
+                      <span className="text-slate-500">الحلقة:</span>
+                      <span className="font-bold text-zinc-900">{pendingPaymentRecord.level}</span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-200/70">
+                      <span className="text-slate-500">فترة الدوام:</span>
+                      <span className="font-bold text-zinc-900">{pendingPaymentRecord.shift}</span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-200/70">
+                      <span className="text-slate-500">ولي الأمر والهاتف:</span>
+                      <span className="font-bold text-zinc-900">
+                        {pendingPaymentRecord.guardianName} (
+                        <span dir="ltr">{pendingPaymentRecord.phone}</span>)
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-200/70">
+                      <span className="text-slate-500">رقم إيصال الرسوم:</span>
+                      <span dir="ltr" className="font-black font-mono text-amber-800">
+                        {pendingPaymentRecord.receiptNumber}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1.5">
+                      <span className="text-slate-500">حالة الدفع / التجديد:</span>
+                      <span className="font-extrabold text-emerald-800">
+                        {pendingPaymentRecord.paymentStatus} (مرات التجديد:{' '}
+                        {pendingPaymentRecord.renewalsCount})
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3 no-print">
+                    <button
+                      onClick={() => window.print()}
+                      className="flex-1 py-3.5 px-5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-300 font-black flex items-center justify-center gap-2"
+                    >
+                      <Printer className="w-5 h-5" />
+                      <span>طباعة الإيصال / حفظ PDF</span>
+                    </button>
+                    <button
+                      onClick={() => setStudentSubView('overview')}
+                      className="flex-1 py-3.5 px-5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-extrabold"
+                    >
+                      العودة لبوابة الطالب
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== 3. بوابة المعلمين (التقديم للوظائف) ==================== */}
+        {activeView === 'teacher_portal' && (
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            {teacherSubmitted ? (
+              <div className="bg-white rounded-3xl p-8 sm:p-12 shadow-xl border-2 border-emerald-700 text-center">
+                <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle2 className="w-10 h-10" />
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 mb-2">
+                  تم استلام طلب التوظيف بنجاح!
+                </h2>
+                <p className="text-slate-600 max-w-xl mx-auto leading-relaxed mb-8">
+                  شكراً لتقديمكم للانضمام إلى الكادر التعليمي والإشرافي في منصة{' '}
+                  <strong>الغراس</strong>. ستقوم الإدارة بمراجعة مؤهلاتكم وتحديد المسجد والصفة
+                  الوظيفية المناسبة والتواصل معكم قريباً.
+                </p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    onClick={() => {
+                      setTeacherSubmitted(false);
+                      setTeacherForm({
+                        fullName: '',
+                        gender: 'أنثى',
+                        phone: '',
+                        mosqueId: OFFICIAL_MOSQUES[0].id,
+                        shift: TEACHER_SHIFTS[0].label,
+                        qualifications: '',
+                        experience: '',
+                        notes: ''
+                      });
+                    }}
+                    className="px-6 py-3 rounded-xl bg-emerald-900 text-amber-300 font-bold"
+                  >
+                    تقديم طلب آخر
+                  </button>
+                  <button
+                    onClick={() => setActiveView('welcome')}
+                    className="px-6 py-3 rounded-xl bg-slate-100 text-slate-800 font-bold"
+                  >
+                    العودة للصفحة الرئيسية
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200">
+                <div className="border-b border-slate-200 pb-6 mb-8">
+                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold mb-2">
+                    بوابة التوظيف والكوادر القرآنية
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-zinc-900">
+                    نموذج التقديم للعمل في حلقات الغراس
+                  </h2>
+                  <p className="text-slate-600 text-sm mt-1">
+                    نرحب بأصحاب الإجازات القرآنية والخبرة التربوية للعمل في مساجدنا المعتمدة.
+                  </p>
+                </div>
+
+                {/* بطاقة أوقات دوام المعلمين */}
+                <div className="bg-zinc-900 text-white rounded-2xl p-5 mb-8 border border-amber-500/30">
+                  <h3 className="text-sm font-black text-amber-300 mb-3 flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    <span>فترات الدوام المتاحة للمعلمين والمعلمات:</span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+                    <div className="bg-zinc-800 p-3.5 rounded-xl border border-zinc-700">
+                      <span className="text-emerald-300 font-bold block mb-1">
+                        الدوام الجزئي (الأولى)
+                      </span>
+                      <span>من 3:45 عصراً حتى 5:45 مغرباً</span>
+                    </div>
+                    <div className="bg-zinc-800 p-3.5 rounded-xl border border-zinc-700">
+                      <span className="text-emerald-300 font-bold block mb-1">
+                        الدوام الجزئي (الثانية)
+                      </span>
+                      <span>من 5:45 مغرباً حتى 7:45 مساءً</span>
+                    </div>
+                    <div className="bg-zinc-800 p-3.5 rounded-xl border border-zinc-700">
+                      <span className="text-amber-300 font-bold block mb-1">
+                        الدوام الكامل (الفترتين)
+                      </span>
+                      <span>من 4:00 عصراً حتى 8:00 مساءً</span>
+                    </div>
+                  </div>
+                </div>
+
+                <form onSubmit={handleTeacherSubmit} className="space-y-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                      <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                        الاسم الكامل <span className="text-red-600">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="الاسم الثلاثي أو الرباعي"
+                        value={teacherForm.fullName}
+                        onChange={(e) =>
+                          setTeacherForm({ ...teacherForm, fullName: e.target.value })
+                        }
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                        الجنس <span className="text-red-600">*</span>
+                      </label>
+                      <select
+                        value={teacherForm.gender}
+                        onChange={(e) => setTeacherForm({ ...teacherForm, gender: e.target.value })}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none bg-white"
+                      >
+                        <option value="أنثى">أنثى (قسم النساء والبنات)</option>
+                        <option value="ذكر">ذكر (قسم الرجال والبنين)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                        رقم الهاتف (واتساب) <span className="text-red-600">*</span>
+                      </label>
+                      <input
+                        type="tel"
+                        dir="ltr"
+                        required
+                        placeholder="99000000"
+                        value={teacherForm.phone}
+                        onChange={(e) =>
+                          setTeacherForm({
+                            ...teacherForm,
+                            phone: e.target.value.replace(/[^\d+]/g, '')
+                          })
+                        }
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-left font-mono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                        المسجد المفضل للعمل (اختياري)
+                      </label>
+                      <select
+                        value={teacherForm.mosqueId}
+                        onChange={(e) =>
+                          setTeacherForm({ ...teacherForm, mosqueId: e.target.value })
+                        }
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none bg-white"
+                      >
+                        {OFFICIAL_MOSQUES.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.fullLabel}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                        نظام الدوام المطلوب <span className="text-red-600">*</span>
+                      </label>
+                      <select
+                        value={teacherForm.shift}
+                        onChange={(e) => setTeacherForm({ ...teacherForm, shift: e.target.value })}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none bg-white"
+                      >
+                        {TEACHER_SHIFTS.map((sh) => (
+                          <option key={sh.id} value={sh.label}>
+                            {sh.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                        المؤهلات العلمية والإجازات القرآنية <span className="text-red-600">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="مثال: إجازة في حفص، بكالوريوس شريعة..."
+                        value={teacherForm.qualifications}
+                        onChange={(e) =>
+                          setTeacherForm({ ...teacherForm, qualifications: e.target.value })
+                        }
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                        سنوات الخبرة في التحفيظ <span className="text-red-600">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="مثال: 5 سنوات"
+                        value={teacherForm.experience}
+                        onChange={(e) =>
+                          setTeacherForm({ ...teacherForm, experience: e.target.value })
+                        }
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                        ملاحظات إضافية
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="أي تفاصيل إضافية حول الخبرات السابقة أو الدورات التدريبية..."
+                        value={teacherForm.notes}
+                        onChange={(e) => setTeacherForm({ ...teacherForm, notes: e.target.value })}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-200 flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('welcome')}
+                      className="px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                    >
+                      إلغاء
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-8 py-3.5 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-amber-300 font-black text-base shadow-lg"
+                    >
+                      إرسال طلب التوظيف
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== 4. شاشة تسجيل دخول الإدارة ==================== */}
+        {activeView === 'admin_login' && (
+          <div className="max-w-md mx-auto px-4 py-16">
+            <div className="bg-zinc-900 text-white rounded-3xl p-8 shadow-2xl border border-amber-500/30">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-7 h-7" />
+              </div>
+              <h2 className="text-2xl font-black text-center mb-1">دخول غرفة الإدارة</h2>
+              <p className="text-xs text-slate-400 text-center mb-6">
+                منطقة محمية خاصة بمشرفي وإدارة منصة الغراس
+              </p>
+
+              <form onSubmit={handleAdminLogin} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-amber-300 mb-1.5">
+                    رمز المرور السري (PIN)
+                  </label>
+                  <input
+                    type="password"
+                    dir="ltr"
+                    required
+                    autoFocus
+                    placeholder="••••"
+                    value={adminPinInput}
+                    onChange={(e) => setAdminPinInput(e.target.value)}
+                    className="w-full px-4 py-3.5 rounded-xl bg-zinc-800 border border-zinc-700 focus:border-amber-400 outline-none text-center text-2xl tracking-[0.5em] font-mono text-white"
+                  />
+                </div>
+
+                {adminAuthError && (
+                  <p className="text-xs text-red-400 font-bold text-center">{adminAuthError}</p>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-black text-base transition-colors"
+                >
+                  فتح لوحة التحكم
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== 5. لوحة الإدارة المتكاملة ==================== */}
+        {activeView === 'admin_dashboard' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {/* رأس لوحة الإدارة والتبويبات */}
+            <div className="bg-zinc-900 text-white rounded-3xl p-6 mb-8 border border-amber-500/30 shadow-xl">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 mb-5 border-b border-zinc-800">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-black text-white">
+                    لوحة إدارة منصة <span className="text-amber-400">الغراس</span>
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                    إدارة السجلات، إحصائيات الطلاب، مشرفي المساجد الخمسة، وتعيين الكادر التعليمي
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-bold bg-emerald-950 text-emerald-300 px-3.5 py-2 rounded-xl border border-emerald-800">
+                  <ShieldCheck className="w-4 h-4 text-amber-400" />
+                  <span>قاعدة البيانات المحلية نشطة ومؤمنة</span>
+                </div>
+              </div>
+
+              {/* أزرار التبويب */}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => setAdminTab('analytics')}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    adminTab === 'analytics'
+                      ? 'bg-amber-400 text-zinc-950 shadow'
+                      : 'bg-zinc-800 text-slate-200 hover:bg-zinc-700'
+                  }`}
+                >
+                  <BarChart3 className="w-4 h-4" />
+                  <span>إحصائيات الطلاب</span>
+                </button>
+
+                <button
+                  onClick={() => setAdminTab('students')}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    adminTab === 'students'
+                      ? 'bg-amber-400 text-zinc-950 shadow'
+                      : 'bg-zinc-800 text-slate-200 hover:bg-zinc-700'
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                  <span>سجل الطلاب المسجلين ({students.length})</span>
+                </button>
+
+                <button
+                  onClick={() => setAdminTab('supervisors')}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    adminTab === 'supervisors'
+                      ? 'bg-amber-400 text-zinc-950 shadow'
+                      : 'bg-zinc-800 text-slate-200 hover:bg-zinc-700'
+                  }`}
+                >
+                  <Building2 className="w-4 h-4" />
+                  <span>إدارة مشرفي المساجد (رجال ونساء)</span>
+                </button>
+
+                <button
+                  onClick={() => setAdminTab('teachers')}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    adminTab === 'teachers'
+                      ? 'bg-amber-400 text-zinc-950 shadow'
+                      : 'bg-zinc-800 text-slate-200 hover:bg-zinc-700'
+                  }`}
+                >
+                  <Award className="w-4 h-4" />
+                  <span>
+                    طلبات المعلمين وتعيين الرتب (
+                    {teachers.filter((t) => t.status === 'pending').length} جديد)
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setAdminTab('levels')}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    adminTab === 'levels'
+                      ? 'bg-amber-400 text-zinc-950 shadow'
+                      : 'bg-zinc-800 text-slate-200 hover:bg-zinc-700'
+                  }`}
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span>إدارة المستويات</span>
+                </button>
+              </div>
+            </div>
+
+            {/* تبويب 1: إحصائيات الطلاب */}
+            {adminTab === 'analytics' && (
+              <div className="space-y-6">
+                {/* بطاقات الأرقام الرئيسية */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                  <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <span className="text-xs font-bold text-slate-500">إجمالي الطلاب المسجلين</span>
+                    <div className="text-4xl font-black text-zinc-900 mt-2">{analytics.total}</div>
+                    <p className="text-xs text-emerald-700 font-bold mt-2">
+                      موزعين على 5 مساجد معتمدة
+                    </p>
+                  </div>
+
+                  <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <span className="text-xs font-bold text-slate-500">البنين (قسم الرجال)</span>
+                    <div className="flex items-baseline gap-2 mt-2">
+                      <span className="text-4xl font-black text-emerald-900">{analytics.boys}</span>
+                      <span className="text-sm font-bold text-emerald-700">
+                        ({analytics.boysPct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-100 rounded-full mt-3 overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-800 rounded-full"
+                        style={{ width: `${analytics.boysPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <span className="text-xs font-bold text-slate-500">البنات (قسم النساء)</span>
+                    <div className="flex items-baseline gap-2 mt-2">
+                      <span className="text-4xl font-black text-amber-600">{analytics.girls}</span>
+                      <span className="text-sm font-bold text-amber-700">
+                        ({analytics.girlsPct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-100 rounded-full mt-3 overflow-hidden">
+                      <div
+                        className="h-full bg-amber-500 rounded-full"
+                        style={{ width: `${analytics.girlsPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <span className="text-xs font-bold text-slate-500">
+                      إجمالي عمليات التجديد الشهري
+                    </span>
+                    <div className="text-4xl font-black text-zinc-900 mt-2">
+                      {analytics.totalRenewals}
+                    </div>
+                    <p className="text-xs text-slate-500 font-semibold mt-2">
+                      تحديثات اشتراك بدون تكرار
+                    </p>
+                  </div>
+                </div>
+
+                {/* التوزيع حسب المساجد والفترات */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <h3 className="text-lg font-black text-zinc-900 mb-4">
+                      توزيع الطلاب حسب المساجد الخمسة
+                    </h3>
+                    <div className="space-y-4">
+                      {analytics.byMosque.map((m) => {
+                        const pct = analytics.total ? Math.round((m.count / analytics.total) * 100) : 0;
+                        return (
+                          <div key={m.id}>
+                            <div className="flex justify-between text-sm font-bold mb-1">
+                              <span className="text-zinc-800">{m.fullLabel}</span>
+                              <span className="text-emerald-900">
+                                {m.count} طالب ({pct}%)
+                              </span>
+                            </div>
+                            <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-gradient-to-l from-emerald-800 to-emerald-600 rounded-full transition-all"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-lg font-black text-zinc-900 mb-4">
+                        توزيع الطلاب حسب الفترات
+                      </h3>
+                      <div className="space-y-4">
+                        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                          <span className="text-xs font-bold text-emerald-800 block">
+                            الفترة الأولى (4:00 - 5:45 م)
+                          </span>
+                          <span className="text-2xl font-black text-zinc-900 mt-1 block">
+                            {analytics.shift1Count} طالب
+                          </span>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                          <span className="text-xs font-bold text-amber-800 block">
+                            الفترة الثانية (5:45 - 7:30 م)
+                          </span>
+                          <span className="text-2xl font-black text-zinc-900 mt-1 block">
+                            {analytics.shift2Count} طالب
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* تبويب 2: سجل الطلاب المسجلين */}
+            {adminTab === 'students' && (
+              <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                  <h2 className="text-xl font-black text-zinc-900">
+                    سجل الطلاب وبيانات أولياء الأمور والإيصالات
+                  </h2>
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="بحث بالاسم، الهاتف، الرقم المدني، الإيصال..."
+                        value={studentSearchTerm}
+                        onChange={(e) => setStudentSearchTerm(e.target.value)}
+                        className="pr-10 pl-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-emerald-700 w-full sm:w-72"
+                      />
+                    </div>
+
+                    <select
+                      value={studentMosqueFilter}
+                      onChange={(e) => setStudentMosqueFilter(e.target.value)}
+                      className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-emerald-700 bg-white font-semibold"
+                    >
+                      <option value="all">جميع المساجد الخمسة</option>
+                      {OFFICIAL_MOSQUES.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {filteredStudents.length === 0 ? (
+                    <p className="text-center py-10 text-slate-500 font-semibold">
+                      لا توجد سجلات مطابقة لمعايير البحث الحالية.
+                    </p>
+                  ) : (
+                    filteredStudents.map((st) => (
+                      <div
+                        key={st.id}
+                        className="rounded-2xl border border-slate-200 p-5 hover:border-emerald-600 transition-colors bg-slate-50/50"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
+                          <div className="flex items-center gap-2.5">
+                            <span className="px-2.5 py-1 rounded-lg bg-zinc-900 text-amber-300 font-mono text-xs font-bold">
+                              {st.id}
+                            </span>
+                            <h3 className="text-lg font-black text-zinc-900">{st.studentName}</h3>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                                st.gender === 'ذكر'
+                                  ? 'bg-emerald-100 text-emerald-900'
+                                  : 'bg-amber-100 text-amber-900'
+                              }`}
+                            >
+                              {st.gender} • {st.age} سنة
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-3 py-1 rounded-full bg-emerald-900 text-white text-xs font-bold">
+                              {st.paymentStatus}
+                            </span>
+                            <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">
+                              التجديدات: {st.renewalsCount || 0}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm">
+                          <div>
+                            <span className="text-slate-500">المسجد: </span>
+                            <strong className="text-emerald-900">
+                              {getMosqueName(st.mosqueId)}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">الحلقة: </span>
+                            <strong className="text-zinc-900">{st.level}</strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">الفترة: </span>
+                            <strong className="text-zinc-900">{st.shift}</strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">الجنسية والمدني للطالب: </span>
+                            <strong className="text-zinc-900">
+                              {st.nationality} — <span dir="ltr">{st.studentCivilId}</span>
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">ولي الأمر ({st.relationship}): </span>
+                            <strong className="text-zinc-900">{st.guardianName}</strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">هاتف ولي الأمر: </span>
+                            <strong dir="ltr" className="text-zinc-900 font-mono">
+                              {st.phone}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">الرقم المدني لولي الأمر: </span>
+                            <strong dir="ltr" className="text-zinc-900 font-mono">
+                              {st.guardianCivilId || 'غير مسجل'}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">مهنة ولي الأمر: </span>
+                            <strong className="text-zinc-900">
+                              {st.guardianOccupation || 'غير مسجل'}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">رقم إيصال الرسوم: </span>
+                            <strong dir="ltr" className="text-amber-800 font-mono">
+                              {st.receiptNumber || '—'}
+                            </strong>
+                          </div>
+                          <div className="md:col-span-2 lg:col-span-3 bg-white p-2.5 rounded-xl border border-slate-200/80">
+                            <span className="text-slate-500">مقدار الحفظ السابق: </span>
+                            <span className="text-zinc-800 font-medium">
+                              {st.priorKnowledge || 'لم يُذكر'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* تبويب 3: إدارة مشرفي المساجد (رجال ونساء) */}
+            {adminTab === 'supervisors' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                      <h2 className="text-xl font-black text-zinc-900">
+                        إدارة مشرفي المساجد الخمسة (قسم الرجال وقسم النساء)
+                      </h2>
+                      <p className="text-sm text-slate-600">
+                        يمكنك تعديل أسماء وأرقام هواتف مشرفي ومشرفات كل مسجد مباشرة ويتم الحفظ
+                        تلقائياً.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => showToast('تم حفظ بيانات مشرفي المساجد في قاعدة البيانات.')}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-900 text-amber-300 font-bold text-sm self-start sm:self-auto"
+                    >
+                      تأكيد وحفظ التعديلات
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {OFFICIAL_MOSQUES.map((m, idx) => {
+                      const sup = supervisors[m.id] || {
+                        menName: '',
+                        menPhone: '',
+                        womenName: '',
+                        womenPhone: ''
+                      };
+                      return (
+                        <div
+                          key={m.id}
+                          className="rounded-2xl border border-slate-200 p-5 bg-slate-50/70"
+                        >
+                          <div className="flex items-center gap-3 pb-3 mb-4 border-b border-slate-200">
+                            <span className="w-8 h-8 rounded-xl bg-zinc-900 text-amber-300 font-black flex items-center justify-center text-sm">
+                              {idx + 1}
+                            </span>
+                            <div>
+                              <h3 className="font-black text-zinc-900">{m.name}</h3>
+                              <span className="text-xs font-bold text-emerald-800">{m.area}</span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-4">
+                            {/* مشرف قسم الرجال */}
+                            <div className="bg-white p-3.5 rounded-xl border border-emerald-200">
+                              <span className="text-xs font-black text-emerald-900 block mb-2">
+                                مشرف قسم الرجال (البنين)
+                              </span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <input
+                                  type="text"
+                                  placeholder="اسم المشرف"
+                                  value={sup.menName}
+                                  onChange={(e) =>
+                                    handleSupervisorChange(m.id, 'menName', e.target.value)
+                                  }
+                                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-emerald-700"
+                                />
+                                <input
+                                  type="tel"
+                                  dir="ltr"
+                                  placeholder="رقم الهاتف"
+                                  value={sup.menPhone}
+                                  onChange={(e) =>
+                                    handleSupervisorChange(m.id, 'menPhone', e.target.value)
+                                  }
+                                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-emerald-700 text-left font-mono"
+                                />
+                              </div>
+                            </div>
+
+                            {/* مشرفة قسم النساء */}
+                            <div className="bg-white p-3.5 rounded-xl border border-amber-200">
+                              <span className="text-xs font-black text-amber-900 block mb-2">
+                                مشرفة قسم النساء (البنات)
+                              </span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <input
+                                  type="text"
+                                  placeholder="اسم المشرفة"
+                                  value={sup.womenName}
+                                  onChange={(e) =>
+                                    handleSupervisorChange(m.id, 'womenName', e.target.value)
+                                  }
+                                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-amber-500"
+                                />
+                                <input
+                                  type="tel"
+                                  dir="ltr"
+                                  placeholder="رقم الهاتف"
+                                  value={sup.womenPhone}
+                                  onChange={(e) =>
+                                    handleSupervisorChange(m.id, 'womenPhone', e.target.value)
+                                  }
+                                  className="px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-amber-500 text-left font-mono"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* تبويب 4: طلبات المعلمين وتعيين الرتب يدوياً */}
+            {adminTab === 'teachers' && (
+              <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                <div className="mb-6">
+                  <h2 className="text-xl font-black text-zinc-900">
+                    طلبات التوظيف وتعيين الرتب الإدارية والتعليمية يدوياً
+                  </h2>
+                  <p className="text-sm text-slate-600 mt-1">
+                    تقوم الإدارة بمراجعة كل طلب وتحديد الصفة يدوياً: <strong>قبول كمعلمة</strong> أو{' '}
+                    <strong>قبول كمشرفة</strong> (أو ما يقابلها للرجال) وربطها بالمسجد المعتمد.
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  {teachers.map((t) => (
+                    <div
+                      key={t.id}
+                      className="rounded-2xl border border-slate-200 p-5 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
+                    >
+                      <div className="space-y-2 flex-grow">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="text-lg font-black text-zinc-900">{t.fullName}</h3>
+                          <span className="px-2.5 py-0.5 rounded-full bg-zinc-200 text-zinc-800 text-xs font-bold">
+                            {t.gender}
+                          </span>
+                          <span
+                            className={`px-3 py-0.5 rounded-full text-xs font-extrabold ${
+                              t.status === 'pending'
+                                ? 'bg-amber-100 text-amber-900'
+                                : t.status === 'rejected'
+                                ? 'bg-red-100 text-red-800'
+                                : 'bg-emerald-900 text-amber-300'
+                            }`}
+                          >
+                            {t.status === 'pending'
+                              ? 'قيد المراجعة'
+                              : t.assignedRole || 'تم الاعتماد'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
+                          <div>
+                            <span className="text-slate-500">الهاتف: </span>
+                            <strong dir="ltr" className="font-mono">
+                              {t.phone}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-500">المسجد المطلوب: </span>
+                            <strong className="text-emerald-900">
+                              {getMosqueName(t.mosqueId)}
+                            </strong>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <span className="text-slate-500">الدوام: </span>
+                            <strong>{t.shift}</strong>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <span className="text-slate-500">المؤهلات والإجازات: </span>
+                            <strong>{t.qualifications}</strong>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <span className="text-slate-500">الخبرة: </span>
+                            <strong>{t.experience}</strong>
+                          </div>
+                          {t.notes && (
+                            <div className="sm:col-span-2 text-slate-600">
+                              <span className="text-slate-500">ملاحظات: </span>
+                              {t.notes}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* أزرار التعيين اليدوي من الإدارة */}
+                      <div className="flex flex-col gap-2 shrink-0 lg:w-64 bg-white p-4 rounded-2xl border border-slate-200">
+                        <label className="text-xs font-bold text-slate-600">
+                          تعيين المسجد والرتبة:
+                        </label>
+                        <select
+                          value={t.mosqueId}
+                          onChange={(e) =>
+                            setTeachers((prev) =>
+                              prev.map((item) =>
+                                item.id === t.id ? { ...item, mosqueId: e.target.value } : item
+                              )
+                            )
+                          }
+                          className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white outline-none"
+                        >
+                          {OFFICIAL_MOSQUES.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                        </select>
+
+                        {t.gender === 'أنثى' ? (
+                          <>
+                            <button
+                              onClick={() =>
+                                handleAssignTeacherRole(t.id, 'قبول كمعلمة', t.mosqueId)
+                              }
+                              className="w-full py-2 px-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white text-xs font-extrabold transition-colors"
+                            >
+                              قبول كمعلمة
+                            </button>
+                            <button
+                              onClick={() =>
+                                handleAssignTeacherRole(t.id, 'قبول كمشرفة', t.mosqueId)
+                              }
+                              className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition-colors"
+                            >
+                              قبول كمشرفة
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() =>
+                                handleAssignTeacherRole(t.id, 'قبول كمعلم', t.mosqueId)
+                              }
+                              className="w-full py-2 px-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white text-xs font-extrabold transition-colors"
+                            >
+                              قبول كمعلم
+                            </button>
+                            <button
+                              onClick={() =>
+                                handleAssignTeacherRole(t.id, 'قبول كمشرف', t.mosqueId)
+                              }
+                              className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition-colors"
+                            >
+                              قبول كمشرف
+                            </button>
+                          </>
+                        )}
+
+                        <button
+                          onClick={() => handleAssignTeacherRole(t.id, 'رفض الطلب', t.mosqueId)}
+                          className="w-full py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition-colors"
+                        >
+                          رفض الطلب
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* تبويب 5: إدارة المستويات */}
+            {adminTab === 'levels' && (
+              <div className="max-w-3xl bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                <h2 className="text-xl font-black text-zinc-900 mb-2">
+                  إدارة الحلقات والمستويات الدراسية
+                </h2>
+                <p className="text-sm text-slate-600 mb-6">
+                  تظهر هذه المستويات مباشرة للطلاب في استمارة التسجيل.
+                </p>
+
+                <form onSubmit={handleAddLevel} className="flex gap-3 mb-6">
+                  <input
+                    type="text"
+                    placeholder="اكتب اسم المستوى الجديد..."
+                    value={newLevelName}
+                    onChange={(e) => setNewLevelName(e.target.value)}
+                    className="flex-grow px-4 py-3 rounded-xl border border-slate-300 outline-none focus:border-emerald-700 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="px-5 py-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-amber-300 font-bold text-sm flex items-center gap-1.5 shrink-0"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>إضافة مستوى</span>
+                  </button>
+                </form>
+
+                <div className="space-y-3">
+                  {levels.map((lvl, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200"
+                    >
+                      {editingLevelIndex === idx ? (
+                        <div className="flex-grow flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={editingLevelText}
+                            onChange={(e) => setEditingLevelText(e.target.value)}
+                            className="flex-grow px-3 py-1.5 rounded-lg border border-emerald-600 text-sm outline-none"
+                          />
+                          <button
+                            onClick={() => handleSaveEditedLevel(idx)}
+                            className="p-2 rounded-lg bg-emerald-800 text-white"
+                            title="حفظ"
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setEditingLevelIndex(null)}
+                            className="p-2 rounded-lg bg-slate-200 text-slate-700"
+                            title="إلغاء"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="font-bold text-zinc-900 text-sm">{lvl}</span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              onClick={() => {
+                                setEditingLevelIndex(idx);
+                                setEditingLevelText(lvl);
+                              }}
+                              className="p-2 rounded-lg bg-white border border-slate-200 hover:border-amber-500 text-slate-700"
+                              title="تعديل"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteLevel(idx)}
+                              className="p-2 rounded-lg bg-white border border-slate-200 hover:border-red-500 text-red-600"
+                              title="حذف"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* التذييل الرسمي (Footer) */}
+      <footer className="bg-zinc-950 text-slate-400 border-t border-zinc-800 py-8 px-4 mt-12 no-print">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
+          <div className="text-center sm:text-right">
+            <p className="text-white font-black text-base mb-1">
+              منصة الغراس لحلقات تحفيظ القرآن الكريم
+            </p>
+            <p>المقر الرئيسي: السالمية - شارع البحرين - عمارة أمينة تاور - الدور الأول</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://wa.me/96597307788"
+              target="_blank"
+              rel="noreferrer"
+              className="text-emerald-400 hover:text-amber-300 font-bold"
+            >
+              واتساب الإدارة: <span dir="ltr">0096597307788</span>
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {/* زر الواتساب العائم الدائم في الزاوية السفلية اليمنى */}
+      <a
+        href="https://wa.me/96597307788"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="تواصل معنا عبر واتساب الغراس"
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white shadow-2xl flex items-center justify-center transition-transform hover:scale-110 border-2 border-white no-print"
+      >
+        <svg
+          viewBox="0 0 32 32"
+          className="w-7 h-7 fill-current"
+          aria-hidden="true"
+        >
+          <path d="M16.004 3.2c-7.06 0-12.8 5.74-12.8 12.8 0 2.256.59 4.458 1.71 6.398L3.2 28.8l6.584-1.726a12.74 12.74 0 0 0 6.22 1.61h.006c7.058 0 12.794-5.74 12.794-12.8 0-3.42-1.332-6.636-3.75-9.054A12.716 12.716 0 0 0 16.004 3.2zm0 23.322h-.004a10.6 10.6 0 0 1-5.404-1.48l-.388-.23-3.908 1.024 1.044-3.81-.252-.402a10.58 10.58 0 0 1-1.622-5.624c0-5.858 4.766-10.624 10.63-10.624 2.838 0 5.506 1.106 7.512 3.114a10.556 10.556 0 0 1 3.112 7.514c0 5.858-4.768 10.618-10.624 10.618zm5.826-7.954c-.32-.16-1.89-.932-2.182-1.038-.292-.106-.504-.16-.716.16-.212.32-.822 1.038-1.008 1.25-.186.214-.372.24-.692.08-.32-.16-1.35-.498-2.572-1.588-.95-.848-1.592-1.894-1.778-2.214-.186-.32-.02-.492.14-.652.144-.144.32-.372.48-.558.16-.186.212-.32.32-.532.106-.214.052-.4-.026-.558-.08-.16-.716-1.726-.982-2.364-.258-.62-.52-.536-.716-.546l-.61-.01c-.212 0-.558.08-.85.4-.292.32-1.116 1.09-1.116 2.658s1.142 3.082 1.302 3.296c.16.212 2.248 3.432 5.446 4.812.76.328 1.354.524 1.816.67.764.242 1.458.208 2.008.126.612-.092 1.89-.772 2.156-1.518.266-.746.266-1.384.186-1.518-.08-.132-.292-.212-.612-.372z" />
+        </svg>
+      </a>
+    </div>
+  );
+}
